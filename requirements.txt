@@ -1,0 +1,12 @@
+streamlit>=1.40
+numpy
+pandas
+scikit-learn==1.6.1
+joblib
+shap
+matplotlib
+plotly
+praat-parselmouth
+tensorflow-cpu==2.22.0
+keras==3.15.1
+pillow

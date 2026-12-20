@@ -1,0 +1,4 @@
+data/
+venv/
+history.json
+__pycache__/
