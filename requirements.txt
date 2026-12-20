@@ -10,3 +10,5 @@ praat-parselmouth
 tensorflow-cpu==2.22.0
 keras==3.15.1
 pillow
+scikit-image
+scipy

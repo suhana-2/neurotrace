@@ -1,0 +1,23 @@
+[
+  {
+    "Pipeline": "Raw image (resize only)",
+    "Accuracy: original test set": "75.6 \u00b1 3.1%",
+    "Accuracy: simulated device shift": "62.2 \u00b1 1.6%",
+    "Real mouse-drawn healthy spirals correct": "n/a",
+    "Test images rejected": "0%"
+  },
+  {
+    "Pipeline": "Light: even light + crop + centre",
+    "Accuracy: original test set": "72.2 \u00b1 3.1%",
+    "Accuracy: simulated device shift": "61.1 \u00b1 3.1%",
+    "Real mouse-drawn healthy spirals correct": "n/a",
+    "Test images rejected": "0%"
+  },
+  {
+    "Pipeline": "Full: skeleton + fixed stroke width",
+    "Accuracy: original test set": "76.7 \u00b1 0.0%",
+    "Accuracy: simulated device shift": "61.1 \u00b1 1.6%",
+    "Real mouse-drawn healthy spirals correct": "n/a",
+    "Test images rejected": "0%"
+  }
+]
