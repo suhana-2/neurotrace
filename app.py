@@ -10,6 +10,11 @@ from baseline import drift
 st.set_page_config(page_title="NeuroTrace", page_icon="🧠", layout="wide")
 HIST, W_VOICE, W_SPIRAL = "history.json", 0.6, 0.4
 TEAL, AMBER, RED, MUTE = "#3fd0c0", "#f2a93b", "#e0605a", "#93a0b3"
+def _is_dark():
+    try: return st.context.theme.type == "dark"
+    except Exception: return st.get_option("theme.base") == "dark"
+DARK = _is_dark()
+TXT, GRID = ("#e8edf3", "#263349") if DARK else ("#1f2733", "#d5dbe5")   # chart text and grid adapt to the page theme
 st.sidebar.header("Profile")
 profile = st.sidebar.text_input("Profile name", "guest").strip().lower() or "guest"
 st.sidebar.caption("Each profile keeps its own session history and personal baseline.")
@@ -56,13 +61,13 @@ NICE = {'MDVP:Fo(Hz)':'Avg pitch','MDVP:Fhi(Hz)':'Max pitch','MDVP:Flo(Hz)':'Min
 
 def style(f, title, h=240):
     f.update_layout(title=title, height=h, margin=dict(t=50,b=30,l=40,r=20), paper_bgcolor="rgba(0,0,0,0)",
-                    plot_bgcolor="rgba(0,0,0,0)", font={"color": "#e8edf3"}, showlegend=False)
-    f.update_xaxes(gridcolor="#263349"); f.update_yaxes(gridcolor="#263349"); return f
+                    plot_bgcolor="rgba(0,0,0,0)", font={"color": TXT}, showlegend=False)
+    f.update_xaxes(gridcolor=GRID, tickfont={"color": TXT}); f.update_yaxes(gridcolor=GRID, tickfont={"color": TXT}); return f
 
 def gauge(title, value, color):
     f = go.Figure(go.Indicator(mode="gauge+number", value=value*100, title={"text": title}, number={"suffix": "%"},
-        gauge={"axis": {"range": [0,100]}, "bar": {"color": color}, "bgcolor": "#263349"}))
-    f.update_layout(height=240, margin=dict(t=60,b=10,l=25,r=25), paper_bgcolor="rgba(0,0,0,0)", font={"color": "#e8edf3"})
+        gauge={"axis": {"range": [0,100]}, "bar": {"color": color}, "bgcolor": GRID}))
+    f.update_layout(height=240, margin=dict(t=60,b=10,l=25,r=25), paper_bgcolor="rgba(0,0,0,0)", font={"color": TXT})
     return f
 
 def signal_plots(path):
@@ -99,8 +104,8 @@ tabs = st.tabs(["Home", "Screening", "Progress", "Model performance", "About"])
 
 with tabs[0]:
     n = len(load_hist()); a, b, c, d = st.columns(4)
-    for col, num, lab, clr in [(a, "72%", "Voice accuracy, tested on unseen people", TEAL), (b, "80%", "Spiral accuracy with transfer learning", AMBER),
-                               (c, "50%", "Spiral from scratch: chance level", MUTE), (d, str(n), "Sessions saved", "#e8edf3")]:
+    for col, num, lab, clr in [(a, "72%", "Voice accuracy, tested on unseen people", TEAL), (b, "76%", "Spiral accuracy, transfer learning, fixed training", AMBER),
+                               (c, "50%", "Spiral from scratch: chance level", MUTE), (d, str(n), "Sessions saved", TXT)]:
         col.markdown(f'<div class="stat" style="--c:{clr}"><b>{num}</b><span>{lab}</span></div>', unsafe_allow_html=True)
     st.write("")
     h1, h2, h3 = st.columns(3, gap="large")
@@ -151,7 +156,7 @@ with tabs[1]:
                     st.subheader("What drove the voice score")
                     o = np.argsort(np.abs(sv))[-7:]; fig, ax = plt.subplots(figsize=(6, 3.2)); fig.patch.set_alpha(0); ax.set_facecolor("none")
                     ax.barh([NICE[FEATURES[i]] for i in o], sv[o], color=[RED if sv[i] > 0 else TEAL for i in o])
-                    ax.axvline(0, color=MUTE, lw=.8); ax.tick_params(colors="#e8edf3")
+                    ax.axvline(0, color=MUTE, lw=.8); ax.tick_params(colors=TXT)
                     ax.set_xlabel("Lowers risk  ←   →  raises risk", color=MUTE)
                     for sp in ax.spines.values(): sp.set_visible(False)
                     st.pyplot(fig, transparent=True)
@@ -169,7 +174,7 @@ with tabs[2]:
         d = pd.DataFrame(hh); d["timestamp"] = pd.to_datetime(d["timestamp"])
         show_drift(hh)
         f = go.Figure()
-        for k, col, name in [("voice", TEAL, "Voice"), ("spiral", AMBER, "Spiral"), ("combined", "#e8edf3", "Combined")]:
+        for k, col, name in [("voice", TEAL, "Voice"), ("spiral", AMBER, "Spiral"), ("combined", TXT, "Combined")]:
             dk = d.dropna(subset=[k])
             if dk.empty: continue
             f.add_trace(go.Scatter(x=dk["timestamp"], y=dk[k]*100, name=name, mode="lines+markers", line=dict(color=col)))
@@ -186,13 +191,13 @@ with tabs[3]:
     st.subheader("Model results")
     r1, r2 = st.columns(2, gap="large")
     with r1:
-        f = go.Figure(go.Bar(x=["CNN from scratch", "MobileNetV2 transfer"], y=[50, 80], marker_color=[MUTE, AMBER], text=["50%", "80%"], textposition="outside"))
+        f = go.Figure(go.Bar(x=["CNN from scratch", "MobileNetV2 transfer"], y=[50, 75.6], marker_color=[MUTE, AMBER], text=["50%", "75.6%"], textposition="outside"))
         st.plotly_chart(style(f, "Spiral model: held-out accuracy (%)", 320).update_yaxes(range=[0, 100]), use_container_width=True)
     with r2:
         f = go.Figure(go.Bar(x=["SVM", "RandomForest"], y=[57.5, 71.9], marker_color=[MUTE, TEAL], text=["57.5%", "71.9%"], textposition="outside"))
         st.plotly_chart(style(f, "Voice model: subject-wise cross-validation (%)", 320).update_yaxes(range=[0, 100]), use_container_width=True)
     st.write("Voice test split: accuracy 72.1%, F1 0.838. Voice results use subject-wise validation, so no person appears in both training and test data. A random split on this dataset gives about 92%, because recordings from the same person leak across the split.")
-    st.caption("The spiral test set has about 30 images, so one image changes accuracy by about 3 points.")
+    st.caption("The spiral test set has about 45 images, so one image changes accuracy by about 2 points and differences of a few points are within noise.")
     st.subheader("Input-device preprocessing: with vs without")
     if os.path.exists("results_domain_gap.json"): st.dataframe(pd.DataFrame(json.load(open("results_domain_gap.json"))), use_container_width=True, hide_index=True)
     else: st.info("Run domain_gap_experiment.py and add results_domain_gap.json to show this table.")
