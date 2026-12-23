@@ -100,7 +100,7 @@ def show_drift(hh):
         else: col.success(f"**{lab}**: stable, within your usual range")
     st.caption("This compares you with yourself, independent of the population bands. Keep recording conditions consistent, because room noise and lighting also move scores. A flag is a prompt to repeat the test, not a diagnosis.")
 
-tabs = st.tabs(["Home", "Screening", "Progress", "Model performance", "About"])
+tabs = st.tabs(["Home", "Screening", "Progress", "Model performance", "About", "Draw spiral"])
 
 with tabs[0]:
     n = len(load_hist()); a, b, c, d = st.columns(4)
@@ -210,3 +210,9 @@ with tabs[4]:
     st.write("Voice: UCI Parkinson’s dataset (Little et al., 2007), 195 recordings from 31 people. Spirals: Kaggle “Parkinson’s Drawings”, tablet-digitized spirals.")
     st.subheader("Limitations")
     st.write("Small public datasets. Spiral accuracy drops on phone photos of paper drawings because of the device domain gap. Session history is stored in a local file and resets when the hosted app restarts. This is a student screening prototype, not a medical device, and it cannot diagnose Parkinson’s disease.")
+
+with tabs[5]:   # self-contained: if anything fails here, the rest of the app is unaffected
+    try:
+        import canvas_tab; canvas_tab.render(profile)
+    except Exception as e:
+        st.warning(f"The drawing canvas is unavailable: {e}")

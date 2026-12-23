@@ -1,0 +1,34 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>
+body{margin:0;font-family:system-ui,sans-serif;color:#555}
+#wrap{max-width:560px;margin:0 auto}
+canvas{width:100%;border:2px solid #3fd0c0;border-radius:8px;background:#fff;touch-action:none;display:block}
+.row{display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap}
+button{padding:8px 18px;border-radius:6px;border:0;font-weight:600;cursor:pointer;font-size:14px}
+#done{background:#3fd0c0;color:#0d1420}#clear{background:#e5e8ee;color:#333}
+#msg{font-size:13px;color:#888}
+</style></head><body>
+<div id="wrap"><canvas id="c" width="520" height="520"></canvas>
+<div class="row"><button id="done">Done</button><button id="clear">Clear</button><span id="msg">Draw one continuous spiral</span></div></div>
+<script>
+const send=(type,data)=>window.parent.postMessage(Object.assign({isStreamlitMessage:true,type:type},data),"*");
+const cv=document.getElementById("c"),ctx=cv.getContext("2d"),msg=document.getElementById("msg");
+let guide=true,pts=[],drawing=false,ptype="";
+function drawGuide(){ctx.clearRect(0,0,cv.width,cv.height);if(!guide)return;
+  ctx.strokeStyle="#cfd6e2";ctx.lineWidth=2;ctx.beginPath();
+  for(let a=0;a<=6*Math.PI;a+=.05){const r=10+(215/(6*Math.PI))*a,x=260+r*Math.cos(a),y=260+r*Math.sin(a);a===0?ctx.moveTo(x,y):ctx.lineTo(x,y);}
+  ctx.stroke();}
+function redraw(){drawGuide();ctx.strokeStyle="#1b2a41";ctx.lineWidth=2.5;ctx.lineCap="round";ctx.beginPath();
+  pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();}
+function add(e){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*cv.width/r.width,y=(e.clientY-r.top)*cv.height/r.height;
+  pts.push({x:x,y:y,t:e.timeStamp,p:e.pressure||0});
+  if(pts.length>1){const a=pts[pts.length-2];ctx.strokeStyle="#1b2a41";ctx.lineWidth=2.5;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(x,y);ctx.stroke();}}
+cv.addEventListener("pointerdown",e=>{cv.setPointerCapture(e.pointerId);drawing=true;ptype=e.pointerType;add(e);});
+cv.addEventListener("pointermove",e=>{if(!drawing)return;const l=e.getCoalescedEvents?e.getCoalescedEvents():[];(l.length?l:[e]).forEach(add);});
+cv.addEventListener("pointerup",()=>{drawing=false;msg.textContent=pts.length+" points recorded";});
+document.getElementById("clear").onclick=()=>{pts=[];redraw();msg.textContent="Draw one continuous spiral";send("streamlit:setComponentValue",{value:null,dataType:"json"});};
+document.getElementById("done").onclick=()=>{if(pts.length<20){msg.textContent="Draw a spiral first";return;}
+  send("streamlit:setComponentValue",{value:{points:pts,w:cv.width,h:cv.height,device:ptype,id:Date.now()},dataType:"json"});msg.textContent="Analysing...";};
+window.addEventListener("message",e=>{if(e.data&&e.data.type==="streamlit:render"){guide=!!(e.data.args&&e.data.args.guide);redraw();}});
+send("streamlit:componentReady",{apiVersion:1});send("streamlit:setFrameHeight",{height:600});drawGuide();
+</script></body></html>
