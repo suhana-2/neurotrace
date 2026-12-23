@@ -2,3 +2,4 @@ data/
 venv/
 history.json
 __pycache__/
+*.zip
